@@ -7,6 +7,8 @@
     <ProjectReference Include="..\KH2.ManagementSystem.Application\KH2.ManagementSystem.Application.csproj" />
     <ProjectReference Include="..\KH2.ManagementSystem.Infrastructure\KH2.ManagementSystem.Infrastructure.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.4" />
+    <!-- EF design dependencies otherwise resolve vulnerable Pkcs 9.0.0. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="9.0.21" />
   </ItemGroup>
 
   <ItemGroup>

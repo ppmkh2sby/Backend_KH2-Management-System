@@ -15,12 +15,35 @@ using KH2.ManagementSystem.Domain.Users;
 using KH2.ManagementSystem.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 var allowedOrigins = GetAllowedOrigins(builder.Configuration);
 
 builder.Services.AddProblemDetails();
 builder.Services.AddControllers();
+builder.Services.AddHttpClient("FaceRecognition", client =>
+    client.Timeout = TimeSpan.FromSeconds(30))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "KH2 Management System API",
+        Version = "v1"
+    });
+    options.AddSecurityDefinition("bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "Masukkan token JWT hasil login."
+    });
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("bearer", document)] = []
+    });
+});
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddHealthChecks();
 ConfigureForwardedHeaders(builder.Services, builder.Configuration);
@@ -102,6 +125,12 @@ await InitializeDatabaseAsync(app);
 app.UseExceptionHandler();
 app.UseForwardedHeaders();
 app.UseHttpsRedirection();
+app.UseSwagger(options => options.RouteTemplate = "api/swagger/{documentName}/swagger.json");
+app.UseSwaggerUI(options =>
+{
+    options.RoutePrefix = "api/swagger";
+    options.SwaggerEndpoint("./v1/swagger.json", "KH2 API v1");
+});
 app.UseCors("Frontend");
 
 app.UseAuthentication();
@@ -245,6 +274,7 @@ public partial class Program
     internal static readonly string[] RootEndpoints =
     [
         "/health",
+        "/api/swagger",
         "/api/v1/system/info",
         "/api/v1/presensi",
         "/api/v1/kehadiran",
